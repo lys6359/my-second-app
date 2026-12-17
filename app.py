@@ -99,4 +99,4 @@ with tab_list:
                     msg = urllib.parse.quote(
                         f"嗨，我想报名「{s['title']}」（{s['time']}，{s['area']}），昵称：{guest_name or '新朋友'}"
                     )
-                    st.link_button("WhatsApp 联系局主", f"https://wa.me{s['whatsapp']}?text={msg}")
+                    st.link_button("WhatsApp 联系局主", f"https://wa.me/{s['whatsapp']}?text={msg}")
