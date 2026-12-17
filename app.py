@@ -5,306 +5,173 @@ from urllib.parse import quote
 from zoneinfo import ZoneInfo
 import streamlit as st
 
-st.set_page_config(
-    page_title="斗湖免抽成點餐系統 | Tawau Zero-Commission Order",
-    page_icon="🍗",
-    layout="centered",
-)
+st.set_page_config(page_title="斗湖免抽成點餐系統", page_icon="🍗", layout="centered")
 
-LANG_LABELS = {"zh": "中文", "en": "EN", "ms": "BM"}
-
-UI_TEXT = {
-    "zh": {
-        "dir_title": "斗湖免抽成美食目錄",
-        "dir_sub": "0% 平台抽成 · 訂單直通店家 WhatsApp · 配送由店家 Runner 或自取安排",
-        "enter_shop": "進入點餐",
-        "open_now": "營業中",
-        "closed_now": "休息中",
-        "sold_out": "已售完",
-        "menu": "菜單",
-        "qty": "數量",
-        "option": "口味 / 加料",
-        "fulfillment": "取餐方式",
-        "pickup": "外帶自取 (RM 0.00)",
-        "dine_in": "內用",
-        "delivery": "外送（店家 Runner）",
-        "table_no": "桌號",
-        "zone": "斗湖外送區域",
-        "quote_later": "下單後 WhatsApp 確認運費",
-        "address": "詳細地址 / 地標",
-        "customer_name": "聯絡人稱呼",
-        "coupon": "優惠碼（選填）",
-        "coupon_ok": "已套用優惠碼",
-        "coupon_bad": "優惠碼無效或未達低消",
-        "note": "備註（如：少冰、加辣、餐具）",
-        "summary": "訂單明細",
-        "subtotal": "餐點小計",
-        "discount": "優惠折抵",
-        "delivery_fee": "外送運費",
-        "total": "應付總額",
-        "duitnow": "DuitNow 轉帳參考（付款後請把收據截圖發到 WhatsApp）",
-        "empty_cart": "請先選擇至少 1 項餐點",
-        "need_name": "請填寫聯絡人稱呼",
-        "need_addr": "請填寫外送地址",
-        "send_wa": "透過 WhatsApp 送出訂單",
-        "closed_tip": "目前非營業時間，暫停接單",
-        "paused_tip": "此店家點餐頁面暫停服務中",
-        "not_found": "找不到此店家設定",
-        "disclaimer": "交易收款與配送均由各店家自行負責，本頁不代收款、不抽單筆佣金。",
+DEFAULT_SHOPS = {
+    "ali_chicken": {
+        "shop_id": "ali_chicken",
+        "active": True,
+        "name": "阿里招牌炸雞 / Ali's Fried Chicken",
+        "whatsapp": "60123456789",
+        "address": "Fajar Commercial Complex, 91000 Tawau, Sabah",
+        "open_time": "00:00",
+        "close_time": "23:59",
+        "duitnow_holder": "ALI ENTERPRISE",
+        "zones": [
+            {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
+            {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
+            {"zone": "Batu 4 / Sri Indah (WhatsApp 確認運費)", "fee": None},
+        ],
+        "items": [
+            {"id": "m01", "name": "香脆炸雞腿飯 / Crispy Drumstick Rice", "price": 12.9},
+            {"id": "m02", "name": "雙拼雞排便當 / Double Chicken Cutlet", "price": 16.5},
+            {"id": "d01", "name": "冰檸檬茶 / Iced Lemon Tea", "price": 4.5},
+        ],
     },
-    "en": {
-        "dir_title": "Tawau Zero-Commission Food Directory",
-        "dir_sub": "0% commission · Direct to shop WhatsApp · Pickup or shop runner delivery",
-        "enter_shop": "Order Now",
-        "open_now": "Open Now",
-        "closed_now": "Closed",
-        "sold_out": "Sold Out",
-        "menu": "Menu",
-        "qty": "Qty",
-        "option": "Option / Add-on",
-        "fulfillment": "Fulfillment",
-        "pickup": "Self Pick-up (RM 0.00)",
-        "dine_in": "Dine-in",
-        "delivery": "Delivery (Shop Runner)",
-        "table_no": "Table No.",
-        "zone": "Tawau Delivery Area",
-        "quote_later": "Confirm delivery fee on WhatsApp",
-        "address": "Delivery Address / Landmark",
-        "customer_name": "Your Name",
-        "coupon": "Promo Code (Optional)",
-        "coupon_ok": "Promo applied",
-        "coupon_bad": "Invalid code or below min spend",
-        "note": "Remarks (e.g. less ice, extra spicy)",
-        "summary": "Order Summary",
-        "subtotal": "Subtotal",
-        "discount": "Discount",
-        "delivery_fee": "Delivery Fee",
-        "total": "Total",
-        "duitnow": "DuitNow Transfer Info (Send receipt screenshot in WhatsApp)",
-        "empty_cart": "Please select at least 1 item",
-        "need_name": "Please enter your name",
-        "need_addr": "Please enter your delivery address",
-        "send_wa": "Send Order via WhatsApp",
-        "closed_tip": "Shop is currently closed for orders",
-        "paused_tip": "This ordering page is currently paused",
-        "not_found": "Shop configuration not found",
-        "disclaimer": "Payment and delivery are handled directly by each merchant with zero commission.",
-    },
-    "ms": {
-        "dir_title": "Direktori Makanan Tanpa Komisen Tawau",
-        "dir_sub": "0% komisen · Terus ke WhatsApp kedai · Ambil sendiri atau runner kedai",
-        "enter_shop": "Pesan Sekarang",
-        "open_now": "Buka Sekarang",
-        "closed_now": "Tutup",
-        "sold_out": "Habis",
-        "menu": "Menu",
-        "qty": "Kuantiti",
-        "option": "Pilihan / Tambahan",
-        "fulfillment": "Cara Terima",
-        "pickup": "Ambil Sendiri (RM 0.00)",
-        "dine_in": "Makan Di Sini",
-        "delivery": "Penghantaran (Runner Kedai)",
-        "table_no": "No. Meja",
-        "zone": "Kawasan Penghantaran Tawau",
-        "quote_later": "Sahkan caj runner di WhatsApp",
-        "address": "Alamat / Mercu Tanda",
-        "customer_name": "Nama Anda",
-        "coupon": "Kod Promo (Pilihan)",
-        "coupon_ok": "Kod promo digunakan",
-        "coupon_bad": "Kod tidak sah atau belum cukup minimum",
-        "note": "Nota (cth: kurang manis, pedas)",
-        "summary": "Ringkasan Pesanan",
-        "subtotal": "Jumlah Kecil",
-        "discount": "Diskaun",
-        "delivery_fee": "Caj Penghantaran",
-        "total": "Jumlah Perlu Dibayar",
-        "duitnow": "Maklumat DuitNow (Hantar tangkap layar resit di WhatsApp)",
-        "empty_cart": "Sila pilih sekurang-kurangnya 1 menu",
-        "need_name": "Sila masukkan nama anda",
-        "need_addr": "Sila masukkan alamat penghantaran",
-        "send_wa": "Hantar Pesanan ke WhatsApp",
-        "closed_tip": "Kedai sedang tutup buat masa ini",
-        "paused_tip": "Halaman pesanan ini dihentikan sementara",
-        "not_found": "Tetapan kedai tidak ditemui",
-        "disclaimer": "Bayaran dan penghantaran diurus terus oleh peniaga tanpa komisen.",
+    "sinon_bake": {
+        "shop_id": "sinon_bake",
+        "active": True,
+        "name": "新安手作烘焙坊 / Sin On Home Bakery",
+        "whatsapp": "60198765432",
+        "address": "Taman Sin On, 91000 Tawau, Sabah",
+        "open_time": "00:00",
+        "close_time": "23:59",
+        "duitnow_holder": "SIN ON BAKE STUDIO",
+        "zones": [
+            {"zone": "Sin On / Kuhara", "fee": 3.0},
+            {"zone": "Fajar / Sabindo", "fee": 5.0},
+        ],
+        "items": [
+            {"id": "b01", "name": "巴斯克起司蛋糕 (6吋) / Burnt Cheesecake", "price": 48.0},
+        ],
     },
 }
 
-DEFAULT_SHOPS_JSON = r"""
-{
-  "ali_chicken": {
-    "shop_id": "ali_chicken",
-    "active": true,
-    "featured": true,
-    "category_tag": "炸雞快餐 / Fried Chicken",
-    "name": {
-      "zh": "阿里招牌炸雞",
-      "en": "Ali's Crispy Fried Chicken",
-      "ms": "Ayam Goreng Rangup Ali"
-    },
-    "contact": {
-      "whatsapp": "60123456789",
-      "address": "TB 123, Fajar Commercial Complex, 91000 Tawau, Sabah"
-    },
-    "schedule": {
-      "timezone": "Asia/Kuching",
-      "open_time": "00:00",
-      "close_time": "23:59",
-      "closed_days": [],
-      "manual_override": "auto"
-    },
-    "payment": {
-      "currency": "RM",
-      "duitnow_qr_image": "images/ali_chicken/duitnow_qr.jpg",
-      "duitnow_holder": "ALI ENTERPRISE"
-    },
-    "fulfillment": {
-      "allow_pickup": true,
-      "allow_dine_in": true,
-      "allow_delivery": true,
-      "delivery_zones": [
-        {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
-        {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
-        {"zone": "Batu 4 / Sri Indah", "fee": null}
-      ]
-    },
-    "coupons": [
-      {"code": "TAWAU5", "type": "fixed", "value": 5.0, "min_spend": 30.0, "active": true},
-      {"code": "OPEN10", "type": "percent", "value": 10, "min_spend": 25.0, "active": true}
-    ],
-    "categories": [
-      {
-        "id": "mains",
-        "name": {"zh": "招牌主餐", "en": "Signature Mains", "ms": "Hidangan Utama"},
-        "items": [
-          {
-            "id": "m01",
-            "name": {
-              "zh": "香脆炸雞腿飯",
-              "en": "Crispy Drumstick Rice",
-              "ms": "Nasi Paha Ayam Goreng"
-            },
-            "price": 12.9,
-            "image": "images/ali_chicken/crispy_chicken.jpg",
-            "available": true,
-            "options": [
-              {"label": "原味 / Original", "extra": 0.0},
-              {"label": "辣味 / Spicy", "extra": 0.0},
-              {"label": "加芝士醬 / Extra Cheese", "extra": 2.0}
-            ]
-          },
-          {
-            "id": "m02",
-            "name": {
-              "zh": "雙拼雞排便當",
-              "en": "Double Chicken Cutlet Box",
-              "ms": "Set Ayam Gunting Berganda"
-            },
-            "price": 16.5,
-            "image": "",
-            "available": true,
-            "options": [
-              {"label": "椒鹽 / Pepper Salt", "extra": 0.0},
-              {"label": "麻辣 / Mala", "extra": 1.0}
-            ]
-          }
-        ]
-      },
-      {
-        "id": "drinks",
-        "name": {"zh": "飲料", "en": "Drinks", "ms": "Minuman"},
-        "items": [
-          {
-            "id": "d01",
-            "name": {
-              "zh": "冰檸檬茶",
-              "en": "Iced Lemon Tea",
-              "ms": "Teh O Ais Limau"
-            },
-            "price": 4.5,
-            "image": "images/ali_chicken/teh_o_ice.jpg",
-            "available": true,
-            "options": [
-              {"label": "正常冰 / Normal Ice", "extra": 0.0},
-              {"label": "少冰少甜 / Kurang Manis", "extra": 0.0}
-            ]
-          }
-        ]
-      }
-    ]
-  },
-  "sinon_bake": {
-    "shop_id": "sinon_bake",
-    "active": true,
-    "featured": false,
-    "category_tag": "居家烘焙 / Home Bakery",
-    "name": {
-      "zh": "新安手作烘焙坊",
-      "en": "Sin On Home Bakery",
-      "ms": "Bakeri Rumah Sin On"
-    },
-    "contact": {
-      "whatsapp": "60198765432",
-      "address": "Taman Sin On, 91000 Tawau, Sabah"
-    },
-    "schedule": {
-      "timezone": "Asia/Kuching",
-      "open_time": "00:00",
-      "close_time": "23:59",
-      "closed_days": [],
-      "manual_override": "auto"
-    },
-    "payment": {
-      "currency": "RM",
-      "duitnow_qr_image": "",
-      "duitnow_holder": "SIN ON BAKE STUDIO"
-    },
-    "fulfillment": {
-      "allow_pickup": true,
-      "allow_dine_in": false,
-      "allow_delivery": true,
-      "delivery_zones": [
-        {"zone": "Sin On / Kuhara", "fee": 3.0},
-        {"zone": "Fajar / Sabindo", "fee": 5.0}
-      ]
-    },
-    "coupons": [],
-    "categories": [
-      {
-        "id": "cakes",
-        "name": {"zh": "當日現烤", "en": "Freshly Baked", "ms": "Bakar Segar"},
-        "items": [
-          {
-            "id": "b01",
-            "name": {
-              "zh": "巴斯克焦香起司蛋糕 (6吋)",
-              "en": "Burnt Cheesecake (6 inch)",
-              "ms": "Kek Keju Hangus (6 inci)"
-            },
-            "price": 48.0,
-            "image": "",
-            "available": true,
-            "options": []
-          }
-        ]
-      }
-    ]
-  }
-}
-"""
 
-DEFAULT_SHOPS = json.loads(DEFAULT_SHOPS_JSON)
-
-
-def load_all_shops():
+def load_shops():
     shops = dict(DEFAULT_SHOPS)
     shops_dir = Path("shops")
     if shops_dir.exists():
-        for path in sorted(shops_dir.glob("*.json")):
-            if path.name.startswith("_"):
+        for p in sorted(shops_dir.glob("*.json")):
+            if p.name.startswith("_"):
                 continue
             try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                sid = data.get("shop_id") or path.stem
-                shops.update({sid: data})
+                data = json.loads(p.read_text(encoding="utf-8"))
+                shops[data.get("shop_id", p.stem)] = data
             except Exception:
+                continue
+    return shops
+
+
+def is_open(shop):
+    tz = ZoneInfo("Asia/Kuching")
+    now_t = datetime.now(tz).time()
+    open_t = datetime.strptime(shop.get("open_time", "00:00"), "%H:%M").time()
+    close_t = datetime.strptime(shop.get("close_time", "23:59"), "%H:%M").time()
+    if open_t <= close_t:
+        return open_t <= now_t <= close_t
+    return now_t >= open_t or now_t <= close_t
+
+
+shops = load_shops()
+shop_id = st.query_params.get("shop")
+
+if not shop_id:
+    st.title("斗湖免抽成美食目錄")
+    st.caption("0% 平台抽成 · 訂單直通店家 WhatsApp · 配送由店家 Runner 或自取安排")
+    for sid, s in shops.items():
+        if not s.get("active", True):
+            continue
+        badge = "🟢 營業中" if is_open(s) else "🔴 休息中"
+        with st.container(border=True):
+            c1, c2 = st.columns((3, 1))
+            with c1:
+                st.subheader(s["name"])
+                st.caption(f"{badge} · {s.get('address', '')}")
+            with c2:
+                if st.button("進入點餐", key=f"go_{sid}", use_container_width=True):
+                    st.query_params["shop"] = sid
+                    st.rerun()
+    st.caption("Tawau Zero-Commission Ordering")
+    st.stop()
+
+shop = shops.get(shop_id)
+if not shop or not shop.get("active", True):
+    st.error("找不到此店家或暫停服務中")
+    st.stop()
+
+opened = is_open(shop)
+st.title(shop["name"])
+st.caption(f"{'🟢 營業中' if opened else '🔴 休息中'} · {shop.get('address', '')}")
+
+cart = []
+subtotal = 0.0
+for item in shop.get("items", []):
+    with st.container(border=True):
+        c1, c2 = st.columns((3, 1))
+        with c1:
+            st.markdown(f"**{item['name']}** — RM {float(item['price']):.2f}")
+        with c2:
+            qty = st.number_input("數量", 0, 50, 0, key=f"q_{shop_id}_{item['id']}")
+        if qty > 0:
+            line = round(float(item["price"]) * qty, 2)
+            subtotal = round(subtotal + line, 2)
+            cart.append((item["name"], qty, line))
+
+mode = st.radio("取餐方式", ("外帶自取 (RM 0)", "外送（店家 Runner）"), horizontal=True)
+fee = 0.0
+fee_tbd = False
+zone_name = ""
+address = ""
+
+if "外送" in mode:
+    zones = shop.get("zones", [])
+    z_idx = st.selectbox(
+        "斗湖外送區域",
+        range(len(zones)),
+        format_func=lambda i: f"{zones[i]['zone']} (+RM {zones[i]['fee']:.2f})"
+        if zones[i]["fee"] is not None
+        else zones[i]["zone"],
+    )
+    zone_name = zones[z_idx]["zone"]
+    if zones[z_idx]["fee"] is None:
+        fee_tbd = True
+    else:
+        fee = float(zones[z_idx]["fee"])
+    address = st.text_input("詳細地址 / 地標")
+
+name = st.text_input("聯絡人稱呼")
+note = st.text_input("備註（少冰、加辣等）")
+total = round(subtotal + fee, 2)
+total_text = f"RM {total:.2f}" + (" + Runner Fee" if fee_tbd else "")
+
+st.markdown(f"### 應付總額：{total_text}")
+st.caption(f"DuitNow 戶名：{shop.get('duitnow_holder', '')}（付款後請把收據截圖發到 WhatsApp）")
+
+ref = datetime.now(ZoneInfo("Asia/Kuching")).strftime("%m%d%H%M")
+lines = [
+    f"[網頁點餐 #{ref}] {shop['name']}",
+    f"顧客: {name.strip()}",
+    f"方式: {mode}",
+]
+if zone_name:
+    lines.append(f"區域: {zone_name}")
+if address.strip():
+    lines.append(f"地址: {address.strip()}")
+lines.append("----------------")
+for item_name, qty, line in cart:
+    lines.append(f"• {item_name} x{qty} = RM {line:.2f}")
+lines.append("----------------")
+lines.append(f"總計: {total_text}")
+if note.strip():
+    lines.append(f"備註: {note.strip()}")
+
+wa_num = "".join(ch for ch in shop.get("whatsapp", "") if ch.isdigit())
+wa_url = f"https://wa.me/{wa_num}?text={quote(chr(10).join(lines))}"
+
+if opened and cart and name.strip() and ("外送" not in mode or address.strip()):
+    st.link_button("透過 WhatsApp 送出訂單", wa_url, type="primary", use_container_width=True)
+else:
+    st.info("請選擇餐點並填寫稱呼（外送需填地址）")
+
+st.caption("Tawau Zero-Commission Ordering")
