@@ -1,307 +1,270 @@
-# -*- coding: utf-8 -*-
+import json
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
 import streamlit as st
-import urllib.parse
-import random
-import os
-import json  # 新增：用於儲存複雜的店面狀態與庫存
-from datetime import datetime, timedelta, timezone
 
-# ==========================================
-# 📊 系統檔案與狀態初始化
-# ==========================================
-COUNTER_FILE = "viewer_count.txt"
-STATUS_FILE = "shop_status.json"  # 新增：儲存關店與售罄狀態的檔案
+st.set_page_config(
+    page_title="斗湖免抽成點餐系統 | Tawau Zero-Commission Order",
+    page_icon="🍗",
+    layout="centered",
+)
 
-# 初始化觀看人數計數器
-if "has_counted" not in st.session_state:
-    st.session_state.has_counted = True
-    count = 0
-    if os.path.exists(COUNTER_FILE):
-        with open(COUNTER_FILE, "r") as f:
-            try: count = int(f.read().strip())
-            except: count = 0
-    count += 1
-    with open(COUNTER_FILE, "w") as f:
-        f.write(str(count))
-
-# 讀取現有的店面狀態（如果檔案不存在，就初始化預設值）
-if os.path.exists(STATUS_FILE):
-    with open(STATUS_FILE, "r") as f:
-        try: shop_status = json.load(f)
-        except: shop_status = {"force_close": False, "sold_out_items": []}
-else:
-    shop_status = {"force_close": False, "sold_out_items": []}
-
-# ==========================================
-# 🔐 老闆專屬後台：在網址後面加上 ?admin123 就能看到人數
-# ==========================================
-if "admin123" in st.query_params:
-    current_count = 0
-    if os.path.exists(COUNTER_FILE):
-        with open(COUNTER_FILE, "r") as f:
-            try: current_count = int(f.read().strip())
-            except: current_count = 0
-    st.sidebar.markdown("---")
-    st.sidebar.metric(label="📈 總累積使用人數", value=f"{current_count} 人")
-    st.sidebar.markdown("---")
-
-# ==========================================
-# ⚙️ KONFIGURASI KEDAI (PENGURUSAN KEDAI AUTOMATIK)
-# ==========================================
-CURRENCY = "RM"
-MY_PHONE_NUMBER = "60162002352"
-
-MY_TZ = timezone(timedelta(hours=8))
-now_in_my = datetime.now(MY_TZ)
-current_hour = now_in_my.hour
-current_minute = now_in_my.minute
-
-current_total_minutes = (current_hour * 60) + current_minute
-OPEN_TIME_MINUTES = (10 * 60) + 30     # 10:30 AM
-CLOSE_TIME_MINUTES = (19 * 60) + 30   # 07:30 PM 
-
-# 自動時間檢查邏輯 + 老闆的「強制關店」邏輯結合
-if (OPEN_TIME_MINUTES <= current_total_minutes < CLOSE_TIME_MINUTES) and not shop_status["force_close"]:
-    IS_SHOP_OPEN = True
-else:
-    IS_SHOP_OPEN = False
-
-# Halaman Konfigurasi & CSS Style
-st.set_page_config(page_title="Sistem Pesanan Makanan Eastern Plaza ALIS FRIED CHICKEN", page_icon="🍗", layout="wide")
-
-st.markdown("""
-    <style>
-    .stApp { background-color: #FBBF24; color: #1F2937 !important; }
-    h1, h2, h3 { color: #000000 !important; font-weight: 800 !important; }
-    
-    [data-testid="stContainer"] {
-        background-color: #1F2937 !important; border-radius: 16px !important;
-        padding: 20px !important; border: none !important;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important; margin-bottom: 15px !important;
-    }
-    [data-testid="stContainer"] .stMarkdown p, [data-testid="stContainer"] h3 { color: #FFFFFF !important; }
-    </style>
-""", unsafe_allow_html=True)
-
-# Tajuk Utama
-st.title("🍗 Sistem Pesanan Makanan Eastern Plaza ALIS FRIED CHICKEN")
-
-# ==========================================
-# 🔐 老闆專屬後台 (?admin123)：控制一鍵關店
-# ==========================================
-if "admin123" in st.query_params:
-    st.sidebar.markdown("### 🛠️ 老闆緊急控制面板")
-    
-    # 【核心功能】：一鍵手動關店勾選方塊
-    force_close_click = st.sidebar.checkbox("🚨 強制關店（炸雞賣完 / 臨時休息）", value=shop_status.get("force_close", False))
-    
-    # 如果老闆在後台點擊了變動，立刻寫入檔案保存並自動重新整理網頁
-    if force_close_click != shop_status.get("force_close", False):
-        shop_status["force_close"] = force_close_click
-        with open(STATUS_FILE, "w") as f:
-            json.dump(shop_status, f)
-        st.rerun()  # 立即刷新網頁應用最新狀態
-
-    # 顯示累積人數統計
-    current_count = 0
-    if os.path.exists(COUNTER_FILE):
-        with open(COUNTER_FILE, "r") as f:
-            try: current_count = int(f.read().strip())
-            except: current_count = 0
-    st.sidebar.markdown("---")
-    st.sidebar.metric(label="📈 總累積使用人數", value=f"{current_count} 人")
-    st.sidebar.markdown("---")
-
-# ==========================================
-# 🛑 SEMAKAN STATUS KEDAI (LOGIK TUTUP/BUKA KEDAI)
-# ==========================================
-if not IS_SHOP_OPEN:
-    st.markdown("---")
-    st.markdown("""
-        <div style="background-color: #1F2937; padding: 40px; border-radius: 20px; text-align: center; color: #FFFFFF; border: 4px solid #EF4444;">
-            <h1 style="color: #EF4444 !important; font-size: 40px; margin-bottom: 10px;">🛑 MAAF, KEDAI KAMI SUDAH TUTUP</h1>
-            <p style="font-size: 18px; color: #F3F4F6;">Terima kasih atas sokongan anda! Kami telah menutup pesanan dalam talian buat masa ini.</p>
-            <p style="font-size: 16px; color: #FBBF24; font-weight: bold; margin-top: 15px;">🕒 Waktu Operasi: 10:30 AM - 07:30 PM</p>
-            <p style="font-size: 14px; color: #9CA3AF; margin-top: 5px;">Sila kunjungi kami lagi esok hari atau hubungi kami terus untuk sebarang pertanyaan.</p>
-        </div>
-    """, unsafe_allow_html=True)
-    
-    st.write("")
-    whatsapp_tanya_url = f"https://wa.me/{MY_PHONE_NUMBER}"
-    st.link_button("💬 Hubungi Bos Melalui WhatsApp", whatsapp_tanya_url)
-    st.stop()
-
-# ==========================================
-# 🛒 JIKA KEDAI BUKA, TERUSKAN DI BAWAH
-# ==========================================
-st.write("Selamat datang! Sila pilih hidangan anda di bawah. Selepas selesai, klik butang WhatsApp di bawah untuk hantar pesanan kepada bos!")
-st.write("---")
-
-dining_type = st.radio("🥡 Sila pilih cara makan anda:", ["Makan Di Sini", "Bungkus (Takeaway)", "Penghantaran (Delivery)"], horizontal=True, index=None)
-
-# Menu makanan dan gambar
-menu = {
-    "Ayam Gunting": {"price": 10.00, "image": "images/ayam_gunting.jpg"},
-    "Sosej Jumbo": {"price": 6.00, "image": "images/sosej_jumbo.jpg"},
-    "Sotong": {"price": 14.00, "image": "images/sotong.jpg"},
-    "Chicken Popcorn (7pcs)": {"price": 5.00, "image": "images/popcorn.jpg"},
-    "Ayam Tender": {"price": 3.00, "image": "images/tender.jpg"},
-    "Satay Ayam": {"price": 3.00, "image": "images/satay.jpg"}
+LANG_LABELS = {
+    "zh": "中文",
+    "en": "EN",
+    "ms": "BM",
 }
 
-# (MY_PHONE_NUMBER & CURRENCY telah dipindahkan ke baris atas)
+UI_TEXT = {
+    "zh": {
+        "dir_title": "斗湖免抽成美食目錄",
+        "dir_sub": "0% 平台抽成 · 訂單直通店家 WhatsApp · 配送由店家 Runner 或自取安排",
+        "enter_shop": "進入點餐",
+        "open_now": "營業中",
+        "closed_now": "休息中",
+        "sold_out": "已售完",
+        "menu": "菜單",
+        "qty": "數量",
+        "option": "口味 / 加料",
+        "fulfillment": "取餐方式",
+        "pickup": "外帶自取 (RM 0.00)",
+        "dine_in": "內用",
+        "delivery": "外送（店家 Runner）",
+        "table_no": "桌號",
+        "zone": "斗湖外送區域",
+        "quote_later": "下單後 WhatsApp 確認運費",
+        "address": "詳細地址 / 地標",
+        "customer_name": "聯絡人稱呼",
+        "coupon": "優惠碼（選填）",
+        "coupon_ok": "已套用優惠碼",
+        "coupon_bad": "優惠碼無效或未達低消",
+        "note": "備註（如：少冰、加辣、餐具）",
+        "summary": "訂單明細",
+        "subtotal": "餐點小計",
+        "discount": "優惠折抵",
+        "delivery_fee": "外送運費",
+        "total": "應付總額",
+        "duitnow": "DuitNow 轉帳參考（付款後請把收據截圖發到 WhatsApp）",
+        "empty_cart": "請先選擇至少 1 項餐點",
+        "need_name": "請填寫聯絡人稱呼",
+        "need_addr": "請填寫外送地址",
+        "send_wa": "透過 WhatsApp 送出訂單",
+        "closed_tip": "目前非營業時間，暫停接單",
+        "paused_tip": "此店家點餐頁面暫停服務中",
+        "not_found": "找不到此店家設定",
+        "disclaimer": "交易收款與配送均由各店家自行負責，本頁不代收款、不抽單筆佣金。",
+    },
+    "en": {
+        "dir_title": "Tawau Zero-Commission Food Directory",
+        "dir_sub": "0% commission · Direct to shop WhatsApp · Pickup or shop runner delivery",
+        "enter_shop": "Order Now",
+        "open_now": "Open Now",
+        "closed_now": "Closed",
+        "sold_out": "Sold Out",
+        "menu": "Menu",
+        "qty": "Qty",
+        "option": "Option / Add-on",
+        "fulfillment": "Fulfillment",
+        "pickup": "Self Pick-up (RM 0.00)",
+        "dine_in": "Dine-in",
+        "delivery": "Delivery (Shop Runner)",
+        "table_no": "Table No.",
+        "zone": "Tawau Delivery Area",
+        "quote_later": "Confirm delivery fee on WhatsApp",
+        "address": "Delivery Address / Landmark",
+        "customer_name": "Your Name",
+        "coupon": "Promo Code (Optional)",
+        "coupon_ok": "Promo applied",
+        "coupon_bad": "Invalid code or below min spend",
+        "note": "Remarks (e.g. less ice, extra spicy)",
+        "summary": "Order Summary",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "delivery_fee": "Delivery Fee",
+        "total": "Total",
+        "duitnow": "DuitNow Transfer Info (Send receipt screenshot in WhatsApp)",
+        "empty_cart": "Please select at least 1 item",
+        "need_name": "Please enter your name",
+        "need_addr": "Please enter your delivery address",
+        "send_wa": "Send Order via WhatsApp",
+        "closed_tip": "Shop is currently closed for orders",
+        "paused_tip": "This ordering page is currently paused",
+        "not_found": "Shop configuration not found",
+        "disclaimer": "Payment and delivery are handled directly by each merchant with zero commission.",
+    },
+    "ms": {
+        "dir_title": "Direktori Makanan Tanpa Komisen Tawau",
+        "dir_sub": "0% komisen · Terus ke WhatsApp kedai · Ambil sendiri atau runner kedai",
+        "enter_shop": "Pesan Sekarang",
+        "open_now": "Buka Sekarang",
+        "closed_now": "Tutup",
+        "sold_out": "Habis",
+        "menu": "Menu",
+        "qty": "Kuantiti",
+        "option": "Pilihan / Tambahan",
+        "fulfillment": "Cara Terima",
+        "pickup": "Ambil Sendiri (RM 0.00)",
+        "dine_in": "Makan Di Sini",
+        "delivery": "Penghantaran (Runner Kedai)",
+        "table_no": "No. Meja",
+        "zone": "Kawasan Penghantaran Tawau",
+        "quote_later": "Sahkan caj runner di WhatsApp",
+        "address": "Alamat / Mercu Tanda",
+        "customer_name": "Nama Anda",
+        "coupon": "Kod Promo (Pilihan)",
+        "coupon_ok": "Kod promo digunakan",
+        "coupon_bad": "Kod tidak sah atau belum cukup minimum",
+        "note": "Nota (cth: kurang manis, pedas)",
+        "summary": "Ringkasan Pesanan",
+        "subtotal": "Jumlah Kecil",
+        "discount": "Diskaun",
+        "delivery_fee": "Caj Penghantaran",
+        "total": "Jumlah Perlu Dibayar",
+        "duitnow": "Maklumat DuitNow (Hantar tangkap layar resit di WhatsApp)",
+        "empty_cart": "Sila pilih sekurang-kurangnya 1 menu",
+        "need_name": "Sila masukkan nama anda",
+        "need_addr": "Sila masukkan alamat penghantaran",
+        "send_wa": "Hantar Pesanan ke WhatsApp",
+        "closed_tip": "Kedai sedang tutup buat masa ini",
+        "paused_tip": "Halaman pesanan ini dihentikan sementara",
+        "not_found": "Tetapan kedai tidak ditemui",
+        "disclaimer": "Bayaran dan penghantaran diurus terus oleh peniaga tanpa komisen.",
+    },
+}
 
-if "new_cart" not in st.session_state:
-    st.session_state.new_cart = {}
-
-if "order_id" not in st.session_state:
-    st.session_state.order_id = f"EP-{datetime.now().strftime('%Y%m%d')}-{random.randint(1000, 9999)}"
-
-delivery_address = ""
-table_number = ""
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.subheader("【 🍱 Menu Hari Ini 】")
-    is_menu_disabled = True if dining_type is None else False
-    if dining_type is None:
-        st.error("⚠️ Sila pilih 'cara makan' anda di bahagian atas terlebih dahulu!")
-
-    for food, info in menu.items():
-        price = info["price"]
-        img_path = info["image"]
-        
-        with st.container():
-            img_col, details_col = st.columns([1, 1.3])
-            
-            with img_col:
-                try:
-                    st.image(img_path, use_container_width=True)
-                except Exception:
-                    st.info("🖼️ Gambar belum dimuatkan")
-                
-            with details_col:
-                st.markdown(f"### {food}")
-                if "Ayam Gunting" in food:
-                    size = st.selectbox("📐 Pilih Saiz", ["Saiz Normal (RM 10.00)", "Saiz Besar (+RM 3.00)"], key="gunting_size")
-                    flavor = st.selectbox("🌶️ Pilih Perisa", ["Original", "Pedas"], key="gunting_flavor")
-                    actual_price = price + 3.00 if "Saiz Besar" in size else price
-                    full_food_name = f"{food} ({size}/{flavor})"
-                elif "Ayam Tender" in food:
-                    qty_opt = st.selectbox("🔢 Pilih Kuantiti", ["1pcs (RM 3.00)", "3pcs (RM 8.00)", "5pcs (RM 11.00)"], key="tender_qty")
-                    flavor = st.selectbox("🌶️ Pilih Perisa", ["Original", "Pedas"], key="tender_flavor")
-                    actual_price = 8.00 if "3pcs" in qty_opt else (11.00 if "5pcs" in qty_opt else 3.00)
-                    full_food_name = f"{food} ({qty_opt}/{flavor})"
-                else:
-                    flavor = st.selectbox("🌶️ Pilih Perisa", ["Original", "Pedas"], key=f"{food}_flavor")
-                    actual_price = price
-                    full_food_name = f"{food} ({flavor})"
-                
-                st.markdown(f"💰 Harga: **{CURRENCY} {actual_price:.2f}**")
-                if st.button(f"➕ Tambah {food}", key=f"btn_{food}", disabled=is_menu_disabled):
-                    st.session_state.new_cart[full_food_name] = st.session_state.new_cart.get(full_food_name, {"qty": 0, "price": actual_price})
-                    st.session_state.new_cart[full_food_name]["qty"] += 1
-                    st.toast("Telah ditambah ke troli!")
-                    st.rerun()
-
-with col2:
-    st.subheader("【 🛒 Troli Anda 】")
-    st.markdown(f"✨ Pilihan: **{dining_type if dining_type else 'Belum Pilih'}** | 🔢 ID Pesanan: **{st.session_state.order_id}**") 
-    
-    # 這裡修改了：拿掉 Makan Di Sini 的桌號輸入框，只保留 Penghantaran 的地址輸入框
-    if dining_type:
-        if "Delivery" in dining_type or "Penghantaran" in dining_type:
-            delivery_address = st.text_input("🏠 Masukkan Alamat Penghantaran Lengkap (Delivery Address):")
-            st.info("💡 **Nota Penghantaran:** Sila ambil perhatian, caj penghantaran akan dibayar secara berasingan kepada penghantar (runner) semasa menerima makanan.")
-        
-    if not st.session_state.new_cart:
-        st.write("Troli anda masih kosong!")
-    else:
-        total = 0
-        st.write("---")
-        for food_info, item_data in list(st.session_state.new_cart.items()):
-            qty = item_data["qty"]
-            item_price = item_data["price"]
-            total += item_price * qty
-            
-            c1, c2, c3 = st.columns(3)
-            with c1: st.write(f"- **{food_info}** \nHarga: {CURRENCY} {item_price:.2f} x {qty}")
-            with c2: 
-                if st.button("➖", key=f"m_{food_info}"):
-                    st.session_state.new_cart[food_info]["qty"] -= 1
-                    if st.session_state.new_cart[food_info]["qty"] <= 0: del st.session_state.new_cart[food_info]
-                    st.rerun()
-            with c3:
-                if st.button("➕", key=f"p_{food_info}"):
-                    st.session_state.new_cart[food_info]["qty"] += 1
-                    st.rerun()
-                    
-        st.write("---")
-        order_note = st.text_input("📝 Nota Pesanan (cth: nak garing lebih)")
-        coupon = st.text_input("🏷️ Masukkan Kod Kupon")
-        final_total = total * 0.9 if coupon == "VIP90" else total
-        if coupon == "VIP90": st.info(f"🎉 Diskaun 10% berjaya digunakan! Dijimatkan {CURRENCY} {total*0.1:.2f}")
-            
-        st.markdown(f"### 💰 Jumlah Keseluruhan: **{CURRENCY} {final_total:.2f}**")
-        st.write("---")
-        
-        pay_method = st.radio("💳 Sila pilih kaedah pembayaran:", ["DuitNow (Pindahan Dalam Talian)", "Bayar Tunai Semasa Ambil / Makan"], index=None)
-        p_text = ""
-        
-        if pay_method == "DuitNow (Pindahan Dalam Talian)":
-            # 1. 渲染原本的灰色提示框
-            st.markdown(f'<div style="background-color: #1F2937; padding: 15px; border-radius: 12px; color: #FFFFFF;"><h4> Arahan Pembayaran DuitNow</h4><p>Sila buat pindahan tunai jumlah keseluruhan ke akaun bos:</p><p style="font-size: 18px; font-weight: bold; color: #FBBF24;"> No. DuitNow: 016-2002352</p></div>', unsafe_allow_html=True)
-            
-            # 2. ⬇️ 在下方优雅地加入您的 DuitNow QR Code ⬇️
-            try:
-                st.image("images/qr_duitnow.png", caption="Imbas QR ini untuk bayar menggunakan DuitNow", width=250)
-            except Exception:
-                st.warning("🖼️ Fail 'images/qr_duitnow.png' tidak ditemui. Sila pastikan gambar QR telah dimasukkan ke dalam folder.")
-                
-            p_text = "Saya telah buat pembayaran melalui DuitNow. Resit akan dihantar sekejap lagi."
-        elif pay_method == "Bayar Tunai Semasa Ambil / Makan":
-            st.info("💡 Nota: Sila buat pembayaran tunai di kaunter semasa mengambil makanan / makan di kedai.")
-            p_text = "Saya memilih untuk bayar tunai di kedai."
-
-        st.write("---")
-        items_summary = ""
-        for idx, (f_info, i_data) in enumerate(st.session_state.new_cart.items(), 1):
-            items_summary += f"{idx}. {f_info} x{i_data['qty']}\n"
-            
-        loc = f"No Meja: {table_number}" if dining_type and "Makan Di Sini" in dining_type else (f"Alamat: {delivery_address}" if dining_type and "Delivery" in dining_type else "Takeaway")
-        
-        whatsapp_message = (
-            f"🔔 *PESANAN BARU - ALIS FRIED CHICKEN*\n\n"
-            f"🆔 *ID Pesanan:* {st.session_state.order_id}\n"
-            f"🥡 *Jenis Hidangan:* {dining_type}\n"
-            f"📍 *Maklumat Lokasi:* {loc}\n\n"
-            f"📋 *Item Pesanan:*\n{items_summary}\n"
-            f"📝 *Nota:* {order_note if order_note else 'Tiada'}\n"
-            f"🏷️ *Kupon:* {coupon if coupon else 'Tiada'}\n"
-            f"💳 *Kaedah Bayar:* {pay_method if pay_method else 'Belum dipilih'}\n"
-            f"💬 *Status:* {p_text}\n\n"
-            f"💰 *JUMLAH BESAR:* {CURRENCY} {final_total:.2f}\n\n"
-            f"Sila sahkan pesanan saya, terima kasih! 🙏"
-        )
-        
-        encoded_message = urllib.parse.quote(whatsapp_message)
-        whatsapp_url = f"https://wa.me/{MY_PHONE_NUMBER}?text={encoded_message}"
-        
-        # 精準狀態檢查（已移除桌號檢查）
-        is_address_ok = False if (dining_type and ("Delivery" in dining_type or "Penghantaran" in dining_type) and ('delivery_address' not in locals() or not delivery_address.strip())) else True
-        is_payment_ok = True if pay_method is not None else False
-        
-        # 檢查與按鈕顯示邏輯
-        if is_address_ok and is_payment_ok:
-            st.success("✅ Semua maklumat lengkap! Klik butang di bawah untuk menghantar pesanan.")
-            st.link_button("💬 Hantar Pesanan Ke WhatsApp (Klik Sini)", whatsapp_url, key="btn_wa_enabled")
-        else:
-            missing_reasons = []
-            if not is_address_ok: 
-                missing_reasons.append("alamat penghantaran")
-            if not is_payment_ok: 
-                missing_reasons.append("kaedah pembayaran")
-            
-            reasons_text = " dan ".join(missing_reasons)
-            st.error(f"⚠️ Sila lengkapkan {reasons_text} terlebih dahulu sebelum menghantar pesanan.")
+DEFAULT_SHOPS = {
+    "ali_chicken": {
+        "shop_id": "ali_chicken",
+        "active": True,
+        "featured": True,
+        "category_tag": "炸雞快餐 / Fried Chicken",
+        "name": {
+            "zh": "阿里招牌炸雞",
+            "en": "Ali's Crispy Fried Chicken",
+            "ms": "Ayam Goreng Rangup Ali",
+        },
+        "contact": {
+            "whatsapp": "60123456789",
+            "address": "TB 123, Fajar Commercial Complex, 91000 Tawau, Sabah",
+        },
+        "schedule": {
+            "timezone": "Asia/Kuching",
+            "open_time": "00:00",
+            "close_time": "23:59",
+            "closed_days": [],
+            "manual_override": "auto",
+        },
+        "payment": {
+            "currency": "RM",
+            "duitnow_qr_image": "images/ali_chicken/duitnow_qr.jpg",
+            "duitnow_holder": "ALI ENTERPRISE",
+            "require_receipt_note": True,
+        },
+        "fulfillment": {
+            "allow_pickup": True,
+            "allow_dine_in": True,
+            "allow_delivery": True,
+            "delivery_zones": [
+                {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
+                {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
+                {"zone": "Batu 4 / Sri Indah", "fee": None},
+            ],
+        },
+        "coupons": [
+            {"code": "TAWAU5", "type": "fixed", "value": 5.0, "min_spend": 30.0, "active": True},
+            {"code": "OPEN10", "type": "percent", "value": 10, "min_spend": 25.0, "active": True},
+        ],
+        "categories": [
+            {
+                "id": "mains",
+                "name": {"zh": "招牌主餐", "en": "Signature Mains", "ms": "Hidangan Utama"},
+                "items": [
+                    {
+                        "id": "m01",
+                        "name": {
+                            "zh": "香脆炸雞腿飯",
+                            "en": "Crispy Drumstick Rice",
+                            "ms": "Nasi Paha Ayam Goreng",
+                        },
+                        "price": 12.9,
+                        "image": "images/ali_chicken/crispy_chicken.jpg",
+                        "available": True,
+                        "options": [
+                            {"label": "原味 / Original", "extra": 0.0},
+                            {"label": "辣味 / Spicy", "extra": 0.0},
+                            {"label": "加芝士醬 / Extra Cheese", "extra": 2.0},
+                        ],
+                    },
+                    {
+                        "id": "m02",
+                        "name": {
+                            "zh": "雙拼雞排便當",
+                            "en": "Double Chicken Cutlet Box",
+                            "ms": "Set Ayam Gunting Berganda",
+                        },
+                        "price": 16.5,
+                        "image": "",
+                        "available": True,
+                        "options": [
+                            {"label": "椒鹽 / Pepper Salt", "extra": 0.0},
+                            {"label": "麻辣 / Mala", "extra": 1.0},
+                        ],
+                    },
+                ],
+            },
+            {
+                "id": "drinks",
+                "name": {"zh": "飲料", "en": "Drinks", "ms": "Minuman"},
+                "items": [
+                    {
+                        "id": "d01",
+                        "name": {
+                            "zh": "冰檸檬茶",
+                            "en": "Iced Lemon Tea",
+                            "ms": "Teh O Ais Limau",
+                        },
+                        "price": 4.5,
+                        "image": "images/ali_chicken/teh_o_ice.jpg",
+                        "available": True,
+                        "options": [
+                            {"label": "正常冰 / Normal Ice", "extra": 0.0},
+                            {"label": "少冰少甜 / Kurang Manis", "extra": 0.0},
+                        ],
+                    }
+                ],
+            },
+        ],
+    },
+    "sinon_bake": {
+        "shop_id": "sinon_bake",
+        "active": True,
+        "featured": False,
+        "category_tag": "居家烘焙 / Home Bakery",
+        "name": {
+            "zh": "新安手作烘焙坊",
+            "en": "Sin On Home Bakery",
+            "ms": "Bakeri Rumah Sin On",
+        },
+        "contact": {
+            "whatsapp": "60198765432",
+            "address": "Taman Sin On, 91000 Tawau, Sabah",
+        },
+        "schedule": {
+            "timezone": "Asia/Kuching",
+            "open_time": "00:00",
+            "close_time": "23:59",
+            "closed_days": [],
+            "manual_override": "auto",
+        },
+        "payment": {
+            "currency": "RM",
+            "duitnow_qr_image": "",
+            "duitnow_holder": "SIN ON BAKE STUDIO",
+            "require_receipt_note": True,
+        },
+        "fulfillment": {
+            "allow_pickup": True,
+            "allow_dine_in": False,
+            "allow_delivery": True,
