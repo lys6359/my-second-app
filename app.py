@@ -153,7 +153,7 @@ DEFAULT_SHOPS = {
             "timezone": "Asia/Kuching",
             "open_time": "00:00",
             "close_time": "23:59",
-            "closed_days": [],
+            "closed_days": list(),
             "manual_override": "auto",
         },
         "payment": {
@@ -166,21 +166,21 @@ DEFAULT_SHOPS = {
             "allow_pickup": True,
             "allow_dine_in": True,
             "allow_delivery": True,
-            "delivery_zones": [
+            "delivery_zones": (
                 {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
                 {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
                 {"zone": "Batu 4 / Sri Indah", "fee": None},
-            ],
+            ),
         },
-        "coupons": [
+        "coupons": (
             {"code": "TAWAU5", "type": "fixed", "value": 5.0, "min_spend": 30.0, "active": True},
             {"code": "OPEN10", "type": "percent", "value": 10, "min_spend": 25.0, "active": True},
-        ],
-        "categories": [
+        ),
+        "categories": (
             {
                 "id": "mains",
                 "name": {"zh": "招牌主餐", "en": "Signature Mains", "ms": "Hidangan Utama"},
-                "items": [
+                "items": (
                     {
                         "id": "m01",
                         "name": {
@@ -191,11 +191,11 @@ DEFAULT_SHOPS = {
                         "price": 12.9,
                         "image": "images/ali_chicken/crispy_chicken.jpg",
                         "available": True,
-                        "options": [
+                        "options": (
                             {"label": "原味 / Original", "extra": 0.0},
                             {"label": "辣味 / Spicy", "extra": 0.0},
                             {"label": "加芝士醬 / Extra Cheese", "extra": 2.0},
-                        ],
+                        ),
                     },
                     {
                         "id": "m02",
@@ -207,17 +207,17 @@ DEFAULT_SHOPS = {
                         "price": 16.5,
                         "image": "",
                         "available": True,
-                        "options": [
+                        "options": (
                             {"label": "椒鹽 / Pepper Salt", "extra": 0.0},
                             {"label": "麻辣 / Mala", "extra": 1.0},
-                        ],
+                        ),
                     },
-                ],
+                ),
             },
             {
                 "id": "drinks",
                 "name": {"zh": "飲料", "en": "Drinks", "ms": "Minuman"},
-                "items": [
+                "items": (
                     {
                         "id": "d01",
                         "name": {
@@ -228,14 +228,14 @@ DEFAULT_SHOPS = {
                         "price": 4.5,
                         "image": "images/ali_chicken/teh_o_ice.jpg",
                         "available": True,
-                        "options": [
+                        "options": (
                             {"label": "正常冰 / Normal Ice", "extra": 0.0},
                             {"label": "少冰少甜 / Kurang Manis", "extra": 0.0},
-                        ],
-                    }
-                ],
+                        ),
+                    },
+                ),
             },
-        ],
+        ),
     },
     "sinon_bake": {
         "shop_id": "sinon_bake",
@@ -255,7 +255,7 @@ DEFAULT_SHOPS = {
             "timezone": "Asia/Kuching",
             "open_time": "00:00",
             "close_time": "23:59",
-            "closed_days": [],
+            "closed_days": list(),
             "manual_override": "auto",
         },
         "payment": {
