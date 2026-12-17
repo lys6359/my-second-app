@@ -11,11 +11,7 @@ st.set_page_config(
     layout="centered",
 )
 
-LANG_LABELS = {
-    "zh": "中文",
-    "en": "EN",
-    "ms": "BM",
-}
+LANG_LABELS = {"zh": "中文", "en": "EN", "ms": "BM"}
 
 UI_TEXT = {
     "zh": {
@@ -134,138 +130,181 @@ UI_TEXT = {
     },
 }
 
-DEFAULT_SHOPS = {
-    "ali_chicken": {
-        "shop_id": "ali_chicken",
-        "active": True,
-        "featured": True,
-        "category_tag": "炸雞快餐 / Fried Chicken",
-        "name": {
-            "zh": "阿里招牌炸雞",
-            "en": "Ali's Crispy Fried Chicken",
-            "ms": "Ayam Goreng Rangup Ali",
-        },
-        "contact": {
-            "whatsapp": "60123456789",
-            "address": "TB 123, Fajar Commercial Complex, 91000 Tawau, Sabah",
-        },
-        "schedule": {
-            "timezone": "Asia/Kuching",
-            "open_time": "00:00",
-            "close_time": "23:59",
-            "closed_days": [],
-            "manual_override": "auto",
-        },
-        "payment": {
-            "currency": "RM",
-            "duitnow_qr_image": "images/ali_chicken/duitnow_qr.jpg",
-            "duitnow_holder": "ALI ENTERPRISE",
-            "require_receipt_note": True,
-        },
-        "fulfillment": {
-            "allow_pickup": True,
-            "allow_dine_in": True,
-            "allow_delivery": True,
-            "delivery_zones": [
-                {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
-                {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
-                {"zone": "Batu 4 / Sri Indah", "fee": None},
-            ],
-        },
-        "coupons": [
-            {"code": "TAWAU5", "type": "fixed", "value": 5.0, "min_spend": 30.0, "active": True},
-            {"code": "OPEN10", "type": "percent", "value": 10, "min_spend": 25.0, "active": True},
-        ],
-        "categories": [
-            {
-                "id": "mains",
-                "name": {"zh": "招牌主餐", "en": "Signature Mains", "ms": "Hidangan Utama"},
-                "items": [
-                    {
-                        "id": "m01",
-                        "name": {
-                            "zh": "香脆炸雞腿飯",
-                            "en": "Crispy Drumstick Rice",
-                            "ms": "Nasi Paha Ayam Goreng",
-                        },
-                        "price": 12.9,
-                        "image": "images/ali_chicken/crispy_chicken.jpg",
-                        "available": True,
-                        "options": [
-                            {"label": "原味 / Original", "extra": 0.0},
-                            {"label": "辣味 / Spicy", "extra": 0.0},
-                            {"label": "加芝士醬 / Extra Cheese", "extra": 2.0},
-                        ],
-                    },
-                    {
-                        "id": "m02",
-                        "name": {
-                            "zh": "雙拼雞排便當",
-                            "en": "Double Chicken Cutlet Box",
-                            "ms": "Set Ayam Gunting Berganda",
-                        },
-                        "price": 16.5,
-                        "image": "",
-                        "available": True,
-                        "options": [
-                            {"label": "椒鹽 / Pepper Salt", "extra": 0.0},
-                            {"label": "麻辣 / Mala", "extra": 1.0},
-                        ],
-                    },
-                ],
-            },
-            {
-                "id": "drinks",
-                "name": {"zh": "飲料", "en": "Drinks", "ms": "Minuman"},
-                "items": [
-                    {
-                        "id": "d01",
-                        "name": {
-                            "zh": "冰檸檬茶",
-                            "en": "Iced Lemon Tea",
-                            "ms": "Teh O Ais Limau",
-                        },
-                        "price": 4.5,
-                        "image": "images/ali_chicken/teh_o_ice.jpg",
-                        "available": True,
-                        "options": [
-                            {"label": "正常冰 / Normal Ice", "extra": 0.0},
-                            {"label": "少冰少甜 / Kurang Manis", "extra": 0.0},
-                        ],
-                    },
-                ],
-            },
-        ],
+DEFAULT_SHOPS_JSON = r"""
+{
+  "ali_chicken": {
+    "shop_id": "ali_chicken",
+    "active": true,
+    "featured": true,
+    "category_tag": "炸雞快餐 / Fried Chicken",
+    "name": {
+      "zh": "阿里招牌炸雞",
+      "en": "Ali's Crispy Fried Chicken",
+      "ms": "Ayam Goreng Rangup Ali"
     },
-    "sinon_bake": {
-        "shop_id": "sinon_bake",
-        "active": True,
-        "featured": False,
-        "category_tag": "居家烘焙 / Home Bakery",
-        "name": {
-            "zh": "新安手作烘焙坊",
-            "en": "Sin On Home Bakery",
-            "ms": "Bakeri Rumah Sin On",
-        },
-        "contact": {
-            "whatsapp": "60198765432",
-            "address": "Taman Sin On, 91000 Tawau, Sabah",
-        },
-        "schedule": {
-            "timezone": "Asia/Kuching",
-            "open_time": "00:00",
-            "close_time": "23:59",
-            "closed_days": [],
-            "manual_override": "auto",
-        },
-        "payment": {
-            "currency": "RM",
-            "duitnow_qr_image": "",
-            "duitnow_holder": "SIN ON BAKE STUDIO",
-            "require_receipt_note": True,
-        },
-        "fulfillment": {
-            "allow_pickup": True,
-            "allow_dine_in": False,
-            "allow_delivery": True,
-            "delivery_zones": [
+    "contact": {
+      "whatsapp": "60123456789",
+      "address": "TB 123, Fajar Commercial Complex, 91000 Tawau, Sabah"
+    },
+    "schedule": {
+      "timezone": "Asia/Kuching",
+      "open_time": "00:00",
+      "close_time": "23:59",
+      "closed_days": [],
+      "manual_override": "auto"
+    },
+    "payment": {
+      "currency": "RM",
+      "duitnow_qr_image": "images/ali_chicken/duitnow_qr.jpg",
+      "duitnow_holder": "ALI ENTERPRISE"
+    },
+    "fulfillment": {
+      "allow_pickup": true,
+      "allow_dine_in": true,
+      "allow_delivery": true,
+      "delivery_zones": [
+        {"zone": "Fajar / Sabindo / Bandar Tawau", "fee": 3.0},
+        {"zone": "Sin On / Kuhara / Jalan Apas", "fee": 5.0},
+        {"zone": "Batu 4 / Sri Indah", "fee": null}
+      ]
+    },
+    "coupons": [
+      {"code": "TAWAU5", "type": "fixed", "value": 5.0, "min_spend": 30.0, "active": true},
+      {"code": "OPEN10", "type": "percent", "value": 10, "min_spend": 25.0, "active": true}
+    ],
+    "categories": [
+      {
+        "id": "mains",
+        "name": {"zh": "招牌主餐", "en": "Signature Mains", "ms": "Hidangan Utama"},
+        "items": [
+          {
+            "id": "m01",
+            "name": {
+              "zh": "香脆炸雞腿飯",
+              "en": "Crispy Drumstick Rice",
+              "ms": "Nasi Paha Ayam Goreng"
+            },
+            "price": 12.9,
+            "image": "images/ali_chicken/crispy_chicken.jpg",
+            "available": true,
+            "options": [
+              {"label": "原味 / Original", "extra": 0.0},
+              {"label": "辣味 / Spicy", "extra": 0.0},
+              {"label": "加芝士醬 / Extra Cheese", "extra": 2.0}
+            ]
+          },
+          {
+            "id": "m02",
+            "name": {
+              "zh": "雙拼雞排便當",
+              "en": "Double Chicken Cutlet Box",
+              "ms": "Set Ayam Gunting Berganda"
+            },
+            "price": 16.5,
+            "image": "",
+            "available": true,
+            "options": [
+              {"label": "椒鹽 / Pepper Salt", "extra": 0.0},
+              {"label": "麻辣 / Mala", "extra": 1.0}
+            ]
+          }
+        ]
+      },
+      {
+        "id": "drinks",
+        "name": {"zh": "飲料", "en": "Drinks", "ms": "Minuman"},
+        "items": [
+          {
+            "id": "d01",
+            "name": {
+              "zh": "冰檸檬茶",
+              "en": "Iced Lemon Tea",
+              "ms": "Teh O Ais Limau"
+            },
+            "price": 4.5,
+            "image": "images/ali_chicken/teh_o_ice.jpg",
+            "available": true,
+            "options": [
+              {"label": "正常冰 / Normal Ice", "extra": 0.0},
+              {"label": "少冰少甜 / Kurang Manis", "extra": 0.0}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "sinon_bake": {
+    "shop_id": "sinon_bake",
+    "active": true,
+    "featured": false,
+    "category_tag": "居家烘焙 / Home Bakery",
+    "name": {
+      "zh": "新安手作烘焙坊",
+      "en": "Sin On Home Bakery",
+      "ms": "Bakeri Rumah Sin On"
+    },
+    "contact": {
+      "whatsapp": "60198765432",
+      "address": "Taman Sin On, 91000 Tawau, Sabah"
+    },
+    "schedule": {
+      "timezone": "Asia/Kuching",
+      "open_time": "00:00",
+      "close_time": "23:59",
+      "closed_days": [],
+      "manual_override": "auto"
+    },
+    "payment": {
+      "currency": "RM",
+      "duitnow_qr_image": "",
+      "duitnow_holder": "SIN ON BAKE STUDIO"
+    },
+    "fulfillment": {
+      "allow_pickup": true,
+      "allow_dine_in": false,
+      "allow_delivery": true,
+      "delivery_zones": [
+        {"zone": "Sin On / Kuhara", "fee": 3.0},
+        {"zone": "Fajar / Sabindo", "fee": 5.0}
+      ]
+    },
+    "coupons": [],
+    "categories": [
+      {
+        "id": "cakes",
+        "name": {"zh": "當日現烤", "en": "Freshly Baked", "ms": "Bakar Segar"},
+        "items": [
+          {
+            "id": "b01",
+            "name": {
+              "zh": "巴斯克焦香起司蛋糕 (6吋)",
+              "en": "Burnt Cheesecake (6 inch)",
+              "ms": "Kek Keju Hangus (6 inci)"
+            },
+            "price": 48.0,
+            "image": "",
+            "available": true,
+            "options": []
+          }
+        ]
+      }
+    ]
+  }
+}
+"""
+
+DEFAULT_SHOPS = json.loads(DEFAULT_SHOPS_JSON)
+
+
+def load_all_shops():
+    shops = dict(DEFAULT_SHOPS)
+    shops_dir = Path("shops")
+    if shops_dir.exists():
+        for path in sorted(shops_dir.glob("*.json")):
+            if path.name.startswith("_"):
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                sid = data.get("shop_id") or path.stem
+                shops.update({sid: data})
+            except Exception:
